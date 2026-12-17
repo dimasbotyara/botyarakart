@@ -463,7 +463,7 @@ function onTick(m) {
     liveIds.add(id);
     if (id === myId) {
       // own HUD state from server
-      hud.setLap(lap, trackScene.data.laps);
+      hud.setLap(Math.min(lap, trackScene.data.laps), trackScene.data.laps);
       if (item !== myItem) {
         myItem = item;
         hud.setItem(item);
