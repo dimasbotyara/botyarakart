@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BotyaRakart — гоночная аркада!</title>
+<link rel="stylesheet" href="/css/style.css">
+<script type="importmap">
+{
+  "imports": {
+    "three": "/vendor/three/three.module.js",
+    "three/addons/": "/vendor/three/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<canvas id="game-canvas"></canvas>
+
+<!-- ============================ LOADING ============================ -->
+<div id="screen-loading" class="screen active">
+  <div class="loading-box">
+    <div class="logo">BOTYA<span>RA</span>KART</div>
+    <div class="loading-bar"><div id="loading-fill"></div></div>
+    <div id="loading-text">Загрузка…</div>
+  </div>
+</div>
+
+<!-- ============================ MENU ============================ -->
+<div id="screen-menu" class="screen">
+  <div class="logo big">BOTYA<span>RA</span>KART</div>
+  <div class="tagline">многопользовательская гоночная аркада 🏎</div>
+
+  <div class="panel menu-panel">
+    <label class="field">
+      <span>Твоё имя</span>
+      <input id="inp-name" maxlength="14" placeholder="Гонщик" autocomplete="off">
+    </label>
+
+    <div class="field">
+      <span>Выбери карт</span>
+      <div id="kart-picker" class="kart-picker"></div>
+    </div>
+
+    <div class="menu-buttons">
+      <button id="btn-create" class="btn btn-primary">🆕 Создать гонку</button>
+      <div class="join-row">
+        <input id="inp-room" maxlength="4" placeholder="КОД" autocomplete="off">
+        <button id="btn-join" class="btn">➡ Войти по коду</button>
+      </div>
+    </div>
+    <div id="menu-error" class="error"></div>
+  </div>
+
+  <div class="controls-hint">
+    <b>Управление:</b> WASD / стрелки — ехать · <b>Shift</b> — дрифт ·
+    <b>Пробел</b> — аптечка · <b>R</b> — респавн · <b>1–5</b> — эмоуты · <b>M</b> — звук
+  </div>
+</div>
+
+<!-- ============================ LOBBY ============================ -->
+<div id="screen-lobby" class="screen">
+  <div class="panel lobby-panel">
+    <div class="room-line">
+      <span>Комната:</span>
+      <button id="room-code" class="room-code" title="Скопировать код">----</button>
+      <span class="hint">скинь код друзьям</span>
+    </div>
+
+    <div id="lobby-track-pick" class="track-pick">
+      <div class="field"><span>Трасса</span></div>
+      <div class="track-cards">
+        <div class="track-card" data-track="circuit">
+          <canvas class="track-thumb" width="220" height="130"></canvas>
+          <div class="track-name">Botya Circuit 🏁</div>
+          <div class="track-sub">слот-кар, узкая, техничная</div>
+        </div>
+        <div class="track-card" data-track="city">
+          <canvas class="track-thumb" width="220" height="130"></canvas>
+          <div class="track-name">Botya City 🏙</div>
+          <div class="track-sub">городская, широкая, быстрая</div>
+        </div>
+      </div>
+    </div>
+
+    <div id="lobby-bots" class="field">
+      <span>Ботов: <b id="bots-count">5</b></span>
+      <input id="inp-bots" type="range" min="0" max="7" value="5">
+    </div>
+
+    <div class="field"><span>Гонщики</span></div>
+    <ul id="player-list" class="player-list"></ul>
+
+    <div class="lobby-actions">
+      <button id="btn-start" class="btn btn-primary btn-big">🏁 НАЧАТЬ ГОНКУ</button>
+      <div id="lobby-wait" class="wait hidden">Ждём хоста…</div>
+      <button id="btn-leave" class="btn btn-ghost">Выйти</button>
+    </div>
+    <div id="lobby-error" class="error"></div>
+  </div>
+</div>
+
+<!-- ============================ HUD ============================ -->
+<div id="hud" class="hidden">
+  <div id="hud-top-left">
+    <div id="hud-pos"><span id="pos-num">8</span><small id="pos-total">/8</small></div>
+    <div id="hud-lap">КРУГ <b id="lap-num">1</b>/<b id="lap-total">3</b></div>
+  </div>
+
+  <div id="hud-top-right">
+    <canvas id="minimap" width="200" height="200"></canvas>
+  </div>
+
+  <div id="hud-item">
+    <div id="item-slot">
+      <div id="item-icon"></div>
+      <div id="item-key">SPACE</div>
+    </div>
+  </div>
+
+  <div id="hud-speed">
+    <div id="speed-num">0</div>
+    <div class="speed-unit">км/ч</div>
+    <div id="speed-bar"><div id="speed-fill"></div></div>
+  </div>
+
+  <div id="hud-shield" class="hidden">🛡</div>
+  <div id="countdown"></div>
+  <div id="wrongway" class="hidden">⚠ ПОВОРОТ НЕ ТУДА ⚠</div>
+  <div id="toast"></div>
+  <div id="emote-layer"></div>
+  <div id="race-clock">0:00.0</div>
+</div>
+
+<!-- ============================ RESULTS ============================ -->
+<div id="screen-results" class="screen transparent">
+  <div class="panel results-panel">
+    <div class="results-title">🏁 ГОНКА ОКОНЧЕНА</div>
+    <table class="results-table">
+      <thead><tr><th></th><th>Гонщик</th><th>Время</th></tr></thead>
+      <tbody id="results-body"></tbody>
+    </table>
+    <div class="lobby-actions">
+      <button id="btn-again" class="btn btn-primary btn-big">🔄 ЕЩЁ РАЗ</button>
+      <button id="btn-leave2" class="btn btn-ghost">В меню</button>
+    </div>
+  </div>
+</div>
+
+<div id="net-status" class="hidden">соединение…</div>
+
+<script type="module" src="/js/main.js"></script>
+</body>
+</html>
