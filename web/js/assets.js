@@ -25,6 +25,40 @@ const MODELS = {
   'tree-tall':  A + '3d/kenney_road-block-kit_2.0/Models/GLB format/tree-tall.glb',
   'tree-forest':A + '3d/kenney_road-block-kit_2.0/Models/GLB format/tree.glb',
   'rocks':      A + '3d/kenney_road-block-kit_2.0/Models/GLB format/rocks.glb',
+  // road-block kit city furniture (city districts)
+  'rocks-grey':   A + '3d/kenney_road-block-kit_2.0/Models/GLB format/rocks-grey.glb',
+  'rail-bridge':  A + '3d/kenney_road-block-kit_2.0/Models/GLB format/bridge-long-low-railing.glb',
+  // suburban kit extras (park & residential)
+  'tree-large':       A + '3d/kenney_city-kit-suburban_20/Models/GLB format/tree-large.glb',
+  'tree-small':       A + '3d/kenney_city-kit-suburban_20/Models/GLB format/tree-small.glb',
+  'planter':          A + '3d/kenney_city-kit-suburban_20/Models/GLB format/planter.glb',
+  'fence-1x4':        A + '3d/kenney_city-kit-suburban_20/Models/GLB format/fence-1x4.glb',
+  'path-stones-long': A + '3d/kenney_city-kit-suburban_20/Models/GLB format/path-stones-long.glb',
+  'driveway-short':   A + '3d/kenney_city-kit-suburban_20/Models/GLB format/driveway-short.glb',
+  // commercial kit details (downtown)
+  'awning':       A + '3d/kenney_city-kit-commercial_2.1/Models/GLB format/detail-awning.glb',
+  'awning-wide':  A + '3d/kenney_city-kit-commercial_2.1/Models/GLB format/detail-awning-wide.glb',
+  'parasol-a':    A + '3d/kenney_city-kit-commercial_2.1/Models/GLB format/detail-parasol-a.glb',
+  'parasol-b':    A + '3d/kenney_city-kit-commercial_2.1/Models/GLB format/detail-parasol-b.glb',
+  // industrial kit specials (factory zone)
+  'chimney-large':      A + '3d/kenney_city-kit-industrial_2.0/Models/GLB format/chimney-large.glb',
+  'chimney-medium':     A + '3d/kenney_city-kit-industrial_2.0/Models/GLB format/chimney-medium.glb',
+  'detail-tank':        A + '3d/kenney_city-kit-industrial_2.0/Models/GLB format/detail-tank.glb',
+  'detail-tank-large':  A + '3d/kenney_city-kit-industrial_2.0/Models/GLB format/detail-tank-large.glb',
+  'shipping-container-a': A + '3d/kenney_city-kit-industrial_2.0/Models/GLB format/shipping-container-a.glb',
+  'shipping-container-b': A + '3d/kenney_city-kit-industrial_2.0/Models/GLB format/shipping-container-b.glb',
+  'shipping-container-c': A + '3d/kenney_city-kit-industrial_2.0/Models/GLB format/shipping-container-c.glb',
+  'water-tower':        A + '3d/kenney_city-kit-industrial_2.0/Models/GLB format/water-tower.glb',
+  'windmill':           A + '3d/kenney_city-kit-industrial_2.0/Models/GLB format/windmill.glb',
+  // car-kit street traffic (parked decor cars)
+  'sedan':       A + '3d/kenney_car-kit/Models/GLB format/sedan.glb',
+  'taxi':        A + '3d/kenney_car-kit/Models/GLB format/taxi.glb',
+  'van':         A + '3d/kenney_car-kit/Models/GLB format/van.glb',
+  'suv':         A + '3d/kenney_car-kit/Models/GLB format/suv.glb',
+  'delivery':    A + '3d/kenney_car-kit/Models/GLB format/delivery.glb',
+  'truck':       A + '3d/kenney_car-kit/Models/GLB format/truck.glb',
+  'garbage-truck': A + '3d/kenney_car-kit/Models/GLB format/garbage-truck.glb',
+  'debris-door': A + '3d/kenney_car-kit/Models/GLB format/debris-door.glb',
 };
 
 // city buildings lists
@@ -35,6 +69,10 @@ const BUILDINGS = {
     A + `3d/kenney_city-kit-suburban_20/Models/GLB format/building-type-${String.fromCharCode(97 + i)}.glb`),
   lowdetail: Array.from({ length: 14 }, (_, i) =>
     A + `3d/kenney_city-kit-commercial_2.1/Models/GLB format/low-detail-building-${String.fromCharCode(97 + i)}.glb`),
+  skyscraper: Array.from({ length: 5 }, (_, i) =>
+    A + `3d/kenney_city-kit-commercial_2.1/Models/GLB format/building-skyscraper-${String.fromCharCode(97 + i)}.glb`),
+  industrial: Array.from({ length: 19 }, (_, i) =>
+    A + `3d/kenney_city-kit-industrial_2.0/Models/GLB format/building-${String.fromCharCode(97 + i)}.glb`),
 };
 
 export class AssetManager {
@@ -109,7 +147,12 @@ export class AssetManager {
     if (trackData.style === 'slot') {
       keys = [...keys, 'track-straight', 'track-corner'];
     }
-    if (trackData.buildings) {
+    if (trackData.decor) {
+      // static district decor: load exactly the unique props it references
+      const set = new Set();
+      for (const e of trackData.decor) set.add(e.k);
+      keys = keys.concat([...set]);
+    } else if (trackData.buildings) {
       for (const list of trackData.buildings) {
         keys = keys.concat((BUILDINGS[list] || []).map((u, i) => `${list}-${i}`));
       }
