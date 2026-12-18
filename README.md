@@ -8,7 +8,7 @@
 
 - 🌐 **Online multiplayer** — create a room, share the 4-letter code, race with friends (minimum 2 human players)
 - 🤖 **AI bots** — fill the grid up to 8 racers; they drift, grab items and fight for the podium
-- 🗺️ **Two tracks** — a tight slot-car circuit and a wide city circuit ([details below](#-tracks))
+- 🗺️ **Two tracks** — a tight slot-car circuit and a static city tour through 5 districts ([details below](#-tracks))
 - 🎮 **5 karts** with different speed / handling / drift stats
 - 🎁 **5 power-ups** — rocket, bananas, turbo, shield, mini-rockets
 - 🌀 **Drift & boost** — hold `Shift` to drift and charge a speed boost
@@ -50,11 +50,23 @@ A narrow, technical toy slot-car circuit with red-and-white curbs and a chicane.
 
 ![Botyara Circuit](docs/screenshots/04-circuit-race.png)
 
-### 🟠 Botyara City — city streets 🏙️
+### 🟠 Botyara City — one lap around the city 🏙️
 
-A wide asphalt circuit through the city with lane markings, buildings on the roadside and long sweeping lines. Room for two karts side by side — expect bumper-to-bumper battles. **260 m per lap.**
+A single **static** 373 m tour through five city districts — no random layouts, the same city every race (easy to learn, easy to debug, easy to edit). Wide 9 m asphalt with lane markings all the way.
 
-![Botyara City](docs/screenshots/06-city-race.png)
+| # | District | What to expect |
+|---|---|---|
+| 1️⃣ | 🏞️ **Park** (start) | Green lawns, trees, stone promenade and a flower ring — the grid lines up here |
+| 2️⃣ | 🏢 **Downtown** | Skyscraper canyon, zebra crossings, traffic lights, awnings and parked taxis |
+| 3️⃣ | 🏭 **Industrial** | Warehouses, chimneys, container stacks, fences — and a long wide straight to go full throttle |
+| 4️⃣ | 🏘️ **Residential** | Houses, driveways, yard fences and chicanes woven from parked cars |
+| 5️⃣ | 🌉 **Bridge** | The finish straight runs along the river embankment — guardrails, rocks and a water view |
+
+![Park start](docs/screenshots/08-park.png)
+
+![Downtown canyon](docs/screenshots/06-city-race.png)
+
+![Bridge embankment](docs/screenshots/09-bridge.png)
 
 ## 🎁 Power-ups
 

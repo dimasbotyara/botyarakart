@@ -56,6 +56,28 @@ function grassTexture() {
   return t;
 }
 
+function concreteTexture() {
+  const c = document.createElement('canvas');
+  c.width = c.height = 256;
+  const g = c.getContext('2d');
+  g.fillStyle = '#9aa0a4';
+  g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 2400; i++) {
+    const v = 138 + Math.random() * 52;
+    g.fillStyle = `rgba(${v},${v},${v - 6},0.5)`;
+    g.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+  }
+  // pavement tile seams
+  g.strokeStyle = 'rgba(72,76,82,0.35)';
+  g.lineWidth = 2;
+  g.strokeRect(1, 1, 254, 254);
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(110, 110);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
 export class TrackScene {
   constructor(scene, data, assets) {
     this.scene = scene;
@@ -161,9 +183,13 @@ export class TrackScene {
     this.scene.fog = new THREE.Fog(new THREE.Color(d.sky || '#87c8f0').getHex(), span * 1.4, span * 3.2);
 
     // ground
+    const isCity = d.groundStyle === 'city';
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(1200, 1200),
-      new THREE.MeshLambertMaterial({ map: grassTexture(), color: new THREE.Color(d.ground || '#6fbf4a') }),
+      new THREE.MeshLambertMaterial({
+        map: isCity ? concreteTexture() : grassTexture(),
+        color: new THREE.Color(isCity ? '#ffffff' : (d.ground || '#6fbf4a')),
+      }),
     );
     ground.rotation.x = -Math.PI / 2;
     ground.position.y = -0.02;
@@ -174,10 +200,79 @@ export class TrackScene {
     if (d.style === 'slot') this._buildSlot();
     else this._buildRibbon();
 
+    this._buildPatches();
     this._buildGate();
     this._buildBoxes();
+    this._buildCrosswalks();
+    this._buildLights();
     this._buildDecor();
     return this;
+  }
+
+  // district ground patches: [x, z, w, h, color] (x,z = corner)
+  _buildPatches() {
+    for (const p of this.data.patches || []) {
+      const [x, z, w, h, col] = p;
+      const m = new THREE.Mesh(
+        new THREE.PlaneGeometry(w, h),
+        new THREE.MeshLambertMaterial({ color: new THREE.Color(col) }),
+      );
+      m.rotation.x = -Math.PI / 2;
+      m.position.set(x + w / 2, -0.012, z + h / 2);
+      m.receiveShadow = true;
+      this.group.add(m);
+    }
+  }
+
+  // zebra crossings: white bars across the road at fixed s values
+  _buildCrosswalks() {
+    const mat = new THREE.MeshBasicMaterial({ color: 0xf2f2f2 });
+    for (const s of this.data.crosswalks || []) {
+      const [x, z] = this.pointAt(s);
+      const t = this.tangentAt(s);
+      const grp = new THREE.Group();
+      grp.position.set(x, 0.012, z);
+      grp.rotation.y = Math.atan2(t[0], t[1]);
+      for (let off = -(this.half - 1.0); off <= this.half - 1.0; off += 1.15) {
+        const bar = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 3.0), mat);
+        bar.rotation.x = -Math.PI / 2;
+        bar.position.set(off, 0, 0);
+        grp.add(bar);
+      }
+      this.group.add(grp);
+    }
+  }
+
+  // procedural traffic lights: pole + 3-lamp head facing the road
+  _buildLights() {
+    const poleMat = new THREE.MeshLambertMaterial({ color: 0x2c313a });
+    const lampCols = [0xff4d4d, 0xffd23f, 0x4dff88];
+    for (const e of this.data.lights || []) {
+      const side = e.side || 1;
+      const [x, z] = this.pointAt(e.s, side * (this.half + 1.1));
+      const t = this.tangentAt(e.s);
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = Math.atan2(t[0], t[1]) + (side > 0 ? 0 : Math.PI);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 3.2, 8), poleMat);
+      pole.position.y = 1.6;
+      pole.castShadow = true;
+      g.add(pole);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.92, 0.36), poleMat);
+      head.position.set(0.16, 3.35, 0);
+      head.castShadow = true;
+      g.add(head);
+      lampCols.forEach((col, i) => {
+        const dot = new THREE.Mesh(
+          new THREE.CircleGeometry(0.085, 12),
+          new THREE.MeshBasicMaterial({ color: col }),
+        );
+        dot.rotation.y = Math.PI / 2;
+        dot.position.set(0.30, 3.66 - i * 0.3, 0);
+        g.add(dot);
+      });
+      this.group.add(g);
+    }
   }
 
   _buildSlot() {
@@ -285,6 +380,7 @@ export class TrackScene {
   }
 
   _buildDecor() {
+    if (this.data.decor) return this._buildStaticDecor();
     const rnd = mulberry32(this.data.seed || 1);
     const pick = (arr) => arr[Math.floor(rnd() * arr.length)];
     const treeKeys = ['tree-pine', 'tree-tall', 'tree-forest', 'toy-tree'];
@@ -381,6 +477,24 @@ export class TrackScene {
         }
       }
     }
+  }
+
+  // static, hand-authored district decor from the track JSON
+  _buildStaticDecor() {
+    let placed = 0, skipped = 0;
+    for (const e of this.data.decor) {
+      const src = this.assets.get(e.k);
+      if (!src) { skipped++; continue; }
+      const [x, z] = this.pointAt(e.s, e.lat);
+      const m = this.assets.instance(e.k);
+      m.scale.setScalar(e.sc || 1);
+      m.position.set(x, e.y || 0, z);
+      m.rotation.y = e.ry || 0;
+      this.group.add(m);
+      placed++;
+    }
+    if (skipped) console.warn(`decor: ${skipped} props skipped (model not loaded)`);
+    console.log(`decor: ${placed} static props placed`);
   }
 
   setBoxActive(i, active) {
