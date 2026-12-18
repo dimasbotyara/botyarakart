@@ -18,7 +18,7 @@
 ```bash
 python3 -m venv .venv
 .venv/bin/pip install flask flask-sock brotli
-.venv/bin/python server/app.py     # http://localhost:5000
+.venv/bin/python server/app.py     # http://localhost:9850
 ```
 
 Ассеты и шрифты уже в репозитории (`racing/assets`, `web/fonts`, `web/vendor/three`).
