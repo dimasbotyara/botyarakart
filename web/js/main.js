@@ -1,4 +1,4 @@
-// BotyaRakart — main orchestration: screens, net, race loop.
+// BotyaraKart — main orchestration: screens, net, race loop.
 import * as THREE from 'three';
 import { KARTS, KART_BY_ID, NET, EMOTES, ITEMS } from './config.js';
 import { AssetManager } from './assets.js';
@@ -571,6 +571,8 @@ function showResults(rows) {
 // ------------------------------------------------------------------ frame loop
 const _camTarget = new THREE.Vector3();
 const _camPos = new THREE.Vector3();
+const _camLook = new THREE.Vector3();
+let camHeading = 0;
 let camInit = false;
 
 function frame() {
@@ -625,6 +627,9 @@ function frame() {
       for (const [, r] of remotes) {
         if (!(r.flags & 16)) collideLocal(localKart, r.kart);
       }
+
+      trackScene.collide(localKart, 0.65);
+      localKart.group.position.set(localKart.x, 0, localKart.z);
 
       // off-track auto respawn
       const near = localKart._syncHint();
@@ -713,7 +718,13 @@ function updateCamera(dt, racing) {
   const speedFrac = Math.min(1, Math.abs(k.vF) / 18);
   const dist = 6.2 + speedFrac * 1.6 + (boost ? 1.2 : 0);
   const height = 2.6 + speedFrac * 0.8;
-  const fX = Math.sin(k.h), fZ = Math.cos(k.h);
+  if (!camInit) camHeading = k.h;
+  // Follow the shortest arc and ignore the rapid spin-out rotation.
+  if (!k.spinT) {
+    const delta = Math.atan2(Math.sin(k.h - camHeading), Math.cos(k.h - camHeading));
+    camHeading += delta * (1 - Math.exp(-dt * 4));
+  }
+  const fX = Math.sin(camHeading), fZ = Math.cos(camHeading);
   // slight drift offset
   const rX = -fZ, rZ = fX;
   const slide = Math.max(-1.4, Math.min(1.4, k.vL * 0.12));
@@ -724,10 +735,11 @@ function updateCamera(dt, racing) {
   );
   _camTarget.set(k.x + fX * 4.5, 1.1, k.z + fZ * 4.5);
 
-  if (!camInit) { camera.position.copy(_camPos); camInit = true; }
+  if (!camInit) { camera.position.copy(_camPos); _camLook.copy(_camTarget); camInit = true; }
   const lerp = 1 - Math.exp(-dt * 7);
   camera.position.lerp(_camPos, lerp);
-  camera.lookAt(_camTarget);
+  _camLook.lerp(_camTarget, 1 - Math.exp(-dt * 6));
+  camera.lookAt(_camLook);
   const targetFov = 70 + speedFrac * 12 + (boost ? 8 : 0);
   camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 5);
   camera.updateProjectionMatrix();

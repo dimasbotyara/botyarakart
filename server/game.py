@@ -537,12 +537,15 @@ class Room:
         b.s = (b.s + b.speed * dt) % tr.L
         # lane keeping: drift toward lane with slow wander
         b.wobble += dt
-        target_lane = b.lane + math.sin(b.wobble * 0.7) * 0.12
+        # The city has curbside chicanes; its centre is kept clear of props.
+        target_lane = (0.0 if tr.id == 'city' else b.lane) + math.sin(b.wobble * 0.7) * 0.12
         if spinning:
             target_lane = b.lat + math.sin(b.wobble * 9) * 0.5
         b.lat += (target_lane - b.lat) * min(1.0, 2.2 * dt)
         b.lat = max(-tr.half + 0.45, min(tr.half - 0.45, b.lat))
         b.x, b.z = tr.point_at(b.s, b.lat)
+        tangent = tr.tangent_at(b.s)
+        b.h = math.atan2(tangent[0], tangent[1])
         # progress bookkeeping (same rules as humans)
         # use wrapped s with lap detection
         # (b.s wraps in-place; detect wrap)
