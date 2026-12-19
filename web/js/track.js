@@ -93,6 +93,7 @@ export class TrackScene {
     this.L = this.cum[this.n];
     this.half = data.width / 2;
     this.surfaceY = data.surfaceY || 0;
+    this.solids = [];       // world-space obstacle bounds
     this.boxes = [];        // item box meshes + state
     this.racers = new Map(); // filled by main: id -> {group, ...}
     this.group = new THREE.Group();
@@ -392,7 +393,7 @@ export class TrackScene {
       m.scale.setScalar(scale);
       m.position.set(x, 0, z);
       m.rotation.y = rnd() * 6.28;
-      this.group.add(m);
+      if (this._registerSolid(m, k)) this.group.add(m);
     };
 
     if (this.data.style === 'slot') {
@@ -410,7 +411,7 @@ export class TrackScene {
             m.scale.setScalar(1 + rnd() * 1.4);
             m.position.set(x, 0, z);
             m.rotation.y = rnd() * 6.28;
-            this.group.add(m);
+            if (this._registerSolid(m, 'rocks')) this.group.add(m);
           }
         }
         // cones marking tight turns
@@ -423,7 +424,7 @@ export class TrackScene {
               const [cx2, cz2] = this.pointAt(s, side * (this.half + 0.55));
               cm.position.set(cx2, 0, cz2);
               cm.scale.setScalar(1.6);
-              this.group.add(cm);
+              if (this._registerSolid(cm, 'cone')) this.group.add(cm);
             }
           }
         }
@@ -471,7 +472,7 @@ export class TrackScene {
               const [cx2, cz2] = this.pointAt(s + k * 1.6, side * (this.half - 0.5));
               cm.position.set(cx2, 0, cz2);
               cm.scale.setScalar(1.8);
-              this.group.add(cm);
+              if (this._registerSolid(cm, 'cone')) this.group.add(cm);
             }
           }
         }
@@ -490,11 +491,59 @@ export class TrackScene {
       m.scale.setScalar(e.sc || 1);
       m.position.set(x, e.y || 0, z);
       m.rotation.y = e.ry || 0;
+      if (!this._registerSolid(m, e.k, e.y || 0)) continue;
       this.group.add(m);
       placed++;
     }
     if (skipped) console.warn(`decor: ${skipped} props skipped (model not loaded)`);
     console.log(`decor: ${placed} static props placed`);
+  }
+
+  // Ignore flat decorations and overhead canopies; keep the drivable centre
+  // clear even where an outside prop is close to a different part of the lap.
+  _registerSolid(mesh, kind, height = 0) {
+    if (height > 1 || /^(path-|awning|parasol)/.test(kind)) return true;
+    mesh.updateMatrixWorld(true);
+    const box = new THREE.Box3().setFromObject(mesh);
+    if (box.isEmpty() || box.max.y - box.min.y < 0.3) return true;
+    const building = /^(commercial|lowdetail|skyscraper|industrial|suburban)/.test(kind);
+    const clearance = building ? this.half + 0.5 : Math.min(this.half * 0.55, 2.0);
+    for (const [x, z] of this.pts) {
+      const dx = Math.max(box.min.x - x, 0, x - box.max.x);
+      const dz = Math.max(box.min.z - z, 0, z - box.max.z);
+      if (dx * dx + dz * dz < clearance * clearance) return false;
+    }
+    this.solids.push(box);
+    return true;
+  }
+
+  collide(kart, radius) {
+    for (const box of this.solids) {
+      const x = Math.max(box.min.x, Math.min(box.max.x, kart.x));
+      const z = Math.max(box.min.z, Math.min(box.max.z, kart.z));
+      let dx = kart.x - x, dz = kart.z - z;
+      let d = Math.hypot(dx, dz);
+      if (d >= radius) continue;
+      if (d < 1e-6) {
+        const sides = [kart.x - box.min.x, box.max.x - kart.x,
+                       kart.z - box.min.z, box.max.z - kart.z];
+        const side = sides.indexOf(Math.min(...sides));
+        dx = side === 0 ? -1 : side === 1 ? 1 : 0;
+        dz = side === 2 ? -1 : side === 3 ? 1 : 0;
+        d = -sides[side];
+      } else { dx /= d; dz /= d; }
+      kart.x += dx * (radius - d);
+      kart.z += dz * (radius - d);
+      const fx = Math.sin(kart.h), fz = Math.cos(kart.h);
+      const rx = -fz, rz = fx;
+      const into = (fx * kart.vF + rx * kart.vL) * dx +
+                   (fz * kart.vF + rz * kart.vL) * dz;
+      if (into < 0) {
+        kart.vF -= into * (fx * dx + fz * dz);
+        kart.vL -= into * (rx * dx + rz * dz);
+        kart.vF *= 0.75;
+      }
+    }
   }
 
   setBoxActive(i, active) {

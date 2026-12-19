@@ -154,7 +154,7 @@ def build_orthogonal(polygon, start_edge=0, start_frac=0.5, width=2.0, style=Non
         spawns.append([round(s, 2), 0.5])
     data = {
         'id': 'circuit',
-        'name': 'Botya Circuit',
+        'name': 'Botyara Turbo Circuit',
         'style': 'slot',
         'width': width,
         'surfaceY': 0.0,
@@ -307,6 +307,12 @@ def city_decor(pts, cum, half, districts, rnd):
         add(s, lat, k, sc, mode='road', maxc=0.05)
         s += 8.5
         i += 1
+    s = s0 + 5
+    while s < s1 - 5:
+        for side in (-1, 1):
+            add(s, side * (half + 12), f'commercial-{rnd.randrange(14)}',
+                5 + rnd.random() * 2, mode='road', maxc=0.04)
+        s += 11
     s = s0 + 9                              # shop canopies + sidewalk kiosks
     while s < s1 - 8:
         side = 1 if int(s // 9) % 2 == 0 else -1
@@ -388,7 +394,7 @@ def city_decor(pts, cum, half, districts, rnd):
     while s < s1 - 8:
         side = 1 if int(s // 16) % 2 == 0 else -1
         for k in range(3):
-            add(s + k * 1.7, side * (half + 0.55), 'cone', 1.8, mode='rand')
+            add(s + k * 1.7, side * (half - 0.8), 'cone', 1.8, mode='rand')
         s += 31
 
     # ------------------------------------------------------------ residential
@@ -411,7 +417,7 @@ def city_decor(pts, cum, half, districts, rnd):
     s, i = s0 + 5, 0                        # parked-car "chicane"
     while s < s1 - 5:
         side = 1 if i % 2 == 0 else -1
-        add(s, side * (half + 1.45), rnd.choice(['sedan', 'suv', 'van', 'taxi']),
+        add(s, side * (half - 0.7), rnd.choice(['sedan', 'suv', 'van', 'taxi']),
             1, mode='fwd', ry_off=0.0 if rnd.random() < 0.5 else math.pi, maxc=0.08)
         s += 6.5
         i += 1
@@ -552,7 +558,7 @@ def build_city(verts, start_edge=0, start_frac=0.5, width=9.0, zone_points=None)
 
     data = {
         'id': 'city',
-        'name': 'Botya City',
+        'name': 'Botyara City Rush',
         'style': 'ribbon',
         'width': width,
         'surfaceY': 0.0,
@@ -607,10 +613,11 @@ def compute_speed_limits(pts, segl):
 def main():
     os.makedirs(OUT, exist_ok=True)
 
-    # ---- Botya Circuit: orthogonal polygon, all edges %4==0, corners tangent=2
+    # ---- Botyara Turbo Circuit: orthogonal polygon, all edges %4==0, corners tangent=2
     circuit_poly = [
         (0, 0), (0, 40), (24, 40), (24, 32), (40, 32), (40, 40),
-        (64, 40), (64, 0), (40, 0), (40, 8), (24, 8), (24, 0),
+        (64, 40), (64, 28), (72, 28), (72, 12), (64, 12), (64, 0),
+        (40, 0), (40, 8), (24, 8), (24, 0),
     ]
     # sanity: edge lengths %4
     n = len(circuit_poly)
@@ -620,22 +627,24 @@ def main():
         assert L_ % 4 == 0, f"circuit edge {i} len {L_} not %4"
     cdata = build_orthogonal(circuit_poly, start_edge=0, start_frac=0.5, width=2.0)
 
-    # ---- Botya City: ONE static lap through five districts.
+    # ---- Botyara City Rush: ONE static lap through five districts.
     # Driving order: start line (bottom, x=60, heading +x) ->
     #   park -> business -> industrial -> residential (chicane jogs) -> bridge.
     city_poly = [
         (0, 64, 10),      # BL: bridge sweeper into the park straight
-        (112, 64, 10),    # BR
-        (112, 0, 10),     # TR
+        (112, 64, 7),    # BR
+        (112, 48, 5), (128, 48, 5), (128, 22, 5), (112, 22, 5),
+        (112, 0, 7),     # TR
+        (88, 0, 5), (88, -16, 5), (60, -16, 5), (60, 0, 5),
         (0, 0, 10),       # TL
         # residential chicanes down the left edge (inward jogs)
         (0, 14, 4), (14, 14, 4), (14, 26, 4), (0, 26, 4),
         (0, 38, 4), (12, 38, 4), (12, 50, 4), (0, 50, 4),
     ]
     zone_points = [
-        ('park',        (112, 44)),
-        ('business',    (70, 0)),
-        ('industrial',  (0, 10)),
+        ('park',        (112, 56)),
+        ('business',    (112, 8)),
+        ('industrial',  (20, 0)),
         ('residential', (0, 54)),
         ('bridge',      None),
     ]

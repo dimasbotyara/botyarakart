@@ -44,15 +44,15 @@
 
 ## 🗺️ Tracks
 
-### 🔵 Botyara Circuit — slot-car track 🛤️
+### 🔵 Botyara Turbo Circuit — slot-car track 🛤️
 
-A narrow, technical toy slot-car circuit with red-and-white curbs and a chicane. Tight corners punish drift timing — brake early, boost out of the apex. **229 m per lap.**
+A narrow, technical toy slot-car circuit with red-and-white curbs and a chicane. Tight corners punish drift timing — brake early, boost out of the apex. **242 m per lap.**
 
-![Botyara Circuit](docs/screenshots/04-circuit-race.png)
+![Botyara Turbo Circuit](docs/screenshots/04-circuit-race.png)
 
-### 🟠 Botyara City — one lap around the city 🏙️
+### 🟠 Botyara City Rush — one lap around the city 🏙️
 
-A single **static** 373 m tour through five city districts — no random layouts, the same city every race (easy to learn, easy to debug, easy to edit). Wide 9 m asphalt with lane markings all the way.
+A single **static** 422 m tour through five city districts — no random layouts, the same city every race (easy to learn, easy to debug, easy to edit). Wide 9 m asphalt with lane markings all the way.
 
 | # | District | What to expect |
 |---|---|---|
