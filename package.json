@@ -1,0 +1,11 @@
+{
+  "name": "botyarakart-tools",
+  "private": true,
+  "scripts": {
+    "screenshots": "node tools/screenshots.mjs"
+  },
+  "devDependencies": {
+    "@sparticuz/chromium": "158.0.1",
+    "playwright-core": "1.66.1"
+  }
+}

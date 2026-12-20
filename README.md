@@ -106,6 +106,17 @@ Then open **http://localhost:9850** in two browser tabs (or share it with friend
 
 > 📌 The server runs on **port 9850** by default. To use another one: `PORT=8080 .venv/bin/python server/app.py`
 
+## 📸 Recreate the screenshots
+
+The optional screenshot tooling requires Node.js 22.17+ (or 24+), the Python dependencies above and Linux x64 with Chromium's system libraries (including NSS/NSPR). From the repository root:
+
+```bash
+npm ci
+npm run screenshots
+```
+
+The script starts its own temporary server on loopback and two browser clients, then overwrites the nine PNGs in `docs/screenshots/`. It stages kart positions, an item and sample finish times to capture representative scenes quickly; results are not a recorded race. The harness is separate from the normal game server. Set `SCREENSHOT_DIR` to choose another output directory, `SCREENSHOT_PYTHON` to select a Python interpreter, or `CHROME_PATH` to use an installed Chromium instead of the bundled Linux binary. Headless rendering and bot names can vary between runs.
+
 ## 🛠 Tech stack
 
 - **Frontend** — vanilla ES modules + [three.js](https://threejs.org) 0.169 (vendored), WebAudio for engine & UI sounds
