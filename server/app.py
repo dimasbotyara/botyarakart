@@ -73,7 +73,10 @@ def ws_route(ws):
                         safe_send(ws, {'t': 'error', 'msg': 'Комната не найдена'})
                         continue
                 else:
-                    room = MANAGER.create(str(msg.get('track', 'circuit')))
+                    track = str(msg.get('track', 'circuit'))
+                    if track not in ('circuit', 'city'):
+                        track = 'circuit'
+                    room = MANAGER.create(track)
                 import uuid
                 pid = uuid.uuid4().hex[:8]
                 ok, err = room.add_player(ws, pid, name, kart)
@@ -109,7 +112,10 @@ def ws_route(ws):
                     if track in ('circuit', 'city'):
                         room.track_id = track
                     if 'bots' in msg:
-                        room.bot_count = max(0, min(7, int(msg.get('bots', 5))))
+                        try:
+                            room.bot_count = max(0, min(7, int(msg.get('bots', 5))))
+                        except (TypeError, ValueError):
+                            continue
                     room.broadcast({'t': 'settings', 'track': room.track_id,
                                     'bots': room.bot_count})
 
@@ -128,12 +134,16 @@ def ws_route(ws):
                                     'now': now_ms(), 'racers': roster})
 
             elif t == 'state' and room is not None:
-                corr = room.player_state(
-                    pid,
-                    float(msg.get('x', 0)), float(msg.get('z', 0)),
-                    float(msg.get('h', 0)), float(msg.get('sp', 0)),
-                    bool(msg.get('d', False)),
-                )
+                try:
+                    x = float(msg.get('x', 0))
+                    z = float(msg.get('z', 0))
+                    h = float(msg.get('h', 0))
+                    sp = float(msg.get('sp', 0))
+                except (TypeError, ValueError):
+                    continue
+                if not all(math.isfinite(v) for v in (x, z, h, sp)):
+                    continue
+                corr = room.player_state(pid, x, z, h, sp, bool(msg.get('d', False)))
                 if corr and corr[0] == 'correction':
                     safe_send(ws, {'t': 'correction', 'x': corr[1],
                                    'z': corr[2], 'h': corr[3]})
@@ -158,7 +168,10 @@ def ws_route(ws):
                         safe_send(ws, {'t': 'correction', 'x': x, 'z': z, 'h': r.h})
 
             elif t == 'emote' and room is not None:
-                i = max(0, min(4, int(msg.get('i', 0))))
+                try:
+                    i = max(0, min(4, int(msg.get('i', 0))))
+                except (TypeError, ValueError):
+                    continue
                 room.broadcast({'t': 'event', 'ev': [['emote', pid, i]]})
 
             elif t == 'ping':

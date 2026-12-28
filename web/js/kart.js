@@ -136,7 +136,7 @@ export class Kart {
     let wF = this.vF, wL = this.vL;
 
     if (this.spinT > 0) {
-      this.spinT -= dt;
+      this.spinT = Math.max(0, this.spinT - dt);
       this.h += 13 * dt;
       wF = Math.max(0, wF - 16 * dt);
       wL *= Math.exp(-2 * dt);
@@ -197,7 +197,7 @@ export class Kart {
     this.x += (nfX * this.vF + nrgX * this.vL) * dt;
     this.z += (nfZ * this.vF + nrgZ * this.vL) * dt;
 
-    if (this.boostT > 0) this.boostT -= dt;
+    if (this.boostT > 0) this.boostT = Math.max(0, this.boostT - dt);
 
     this._applyTransform(dt, input);
   }
