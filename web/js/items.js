@@ -74,7 +74,7 @@ export class ItemsFX {
         e.mesh.rotation.y += dt * 2;
         continue;
       }
-      e.t = Math.min(1, e.t + dt * 30 / 33);
+      e.t = Math.min(1, e.t + dt * 30);
       const x = e.from[0] + (e.to[0] - e.from[0]) * e.t;
       const z = e.from[1] + (e.to[1] - e.from[1]) * e.t;
       e.mesh.position.x = x;
@@ -105,7 +105,10 @@ export class ItemsFX {
   clear() {
     for (const e of this.proj.values()) this.scene.remove(e.mesh);
     this.proj.clear();
-    for (const p of this.parts) this.scene.remove(p.mesh);
+    for (const p of this.parts) {
+      this.scene.remove(p.mesh);
+      p.mesh.material.dispose();
+    }
     this.parts = [];
   }
 

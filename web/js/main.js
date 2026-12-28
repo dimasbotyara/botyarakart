@@ -177,7 +177,7 @@ function updateLobbyUI() {
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"']/g, c => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39',
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   }[c]));
 }
 
@@ -518,7 +518,7 @@ function handleEvents(ev) {
       if (pos && itemsFx) itemsFx.boom(pos[0], pos[1], 0xff7a3c, true);
       if (a === myId && localKart) { window.__ns.hits++; localKart.hit(); }
       if (b === myId) hud.toast('Попадание! 🎯');
-      if (a === myId) hud.toast('💥 Те попали!');
+      if (a === myId) hud.toast('💥 В тебя попали!');
     } else if (type === 'shieldbreak') {
       audio.shieldBreak();
       if (a === myId && localKart) localKart.setShield(false);
@@ -657,7 +657,7 @@ function frame() {
       updateWrongWay();
 
       // engine sound
-      audio.updateEngine(localKart.vF, Math.max(0, input.throttle), localKart.onGrass, racing && !localKart.spinT);
+      audio.updateEngine(localKart.vF, Math.max(0, input.throttle), localKart.onGrass, racing && localKart.spinT <= 0);
     }
 
     // ---- remotes interpolation
@@ -720,7 +720,7 @@ function updateCamera(dt, racing) {
   const height = 2.6 + speedFrac * 0.8;
   if (!camInit) camHeading = k.h;
   // Follow the shortest arc and ignore the rapid spin-out rotation.
-  if (!k.spinT) {
+  if (k.spinT <= 0) {
     const delta = Math.atan2(Math.sin(k.h - camHeading), Math.cos(k.h - camHeading));
     camHeading += delta * (1 - Math.exp(-dt * 4));
   }
@@ -802,6 +802,7 @@ function backToMenu(reason = '') {
   setupNetHandlers();
   disposeRaceScene();
   localKart = null;
+  lastServerP = null;
   resultsShown = false;
   camInit = false;
   showScreen('menu');

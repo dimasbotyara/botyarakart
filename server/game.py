@@ -189,10 +189,10 @@ class Racer:
         self.fire_timer = 0.0
         self.wobble = random.random() * 6.28
 
-    def progress(self, laps_total):
+    def progress(self, track_len):
         if self.finished:
             return 1e9 - (self.finish_time or 0) / 1e9
-        return self.lap * 1000.0 + self.s
+        return self.lap * track_len + self.s
 
     def flags(self, t):
         f = 0
@@ -395,9 +395,10 @@ class Room:
 
     def results_rows(self, t):
         rows = []
+        track_len = self.track.L if self.track is not None else 1000.0
         ordered = sorted(self.racers, key=lambda r: (
             0 if r.finished else 1,
-            r.finish_time if r.finished else -r.s,
+            r.finish_time if r.finished else -(r.lap * track_len + r.s),
         ))
         for i, r in enumerate(ordered):
             rows.append({
@@ -478,7 +479,7 @@ class Room:
                             'ev': ev})
 
     def rank_of(self, racer):
-        ordered = sorted(self.racers, key=lambda r: -r.progress(self.track.laps))
+        ordered = sorted(self.racers, key=lambda r: -r.progress(self.track.L))
         return ordered.index(racer) + 1
 
     def update_progress(self, r, tr, t, ev):
@@ -517,7 +518,6 @@ class Room:
     # ---------- bot AI ----------
     def sim_bot(self, b, tr, dt, t, ev):
         if b.finished:
-            b.x, b.z = tr.point_at(b.s, b.lat)
             return
         spinning = b.spin_until > t
         # target speed from track speed limit + rubber band
@@ -753,7 +753,7 @@ class Room:
             t = now_ms()
             # anti-teleport: accept, but flag big jumps
             d = math.hypot(x - r.x, z - r.z)
-            maxd = max(4.0, sp * 0.25 + 1.5)
+            maxd = max(4.0, abs(sp) * 0.25 + 1.5)
             if d > maxd:
                 return ('correction', r.x, r.z, r.h)
             r.x, r.z, r.h, r.sp = x, z, h, sp
